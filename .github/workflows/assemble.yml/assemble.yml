@@ -1,0 +1,31 @@
+name: assemble-index
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble index.html
+        run: |
+          set -e
+          rm -f index.html
+          for i in 00 01 02 03a 03b 04 05; do
+            f=$(ls *part-$i)
+            echo "append $f"
+            cat "$f" >> index.html
+          done
+          wc -c index.html
+          echo "916c9a78eb97d59eb1ec0d43710514b0dd335e48942c3e1ce6ae04c98effd469  index.html" | sha256sum -c -
+          touch .nojekyll
+      - name: Commit result
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q -- $(ls *part-*) 10-probe.txt 14-test-0m4.html probe2.txt
+          git add index.html .nojekyll
+          git commit -m "Assemble index.html from parts"
+          git push
